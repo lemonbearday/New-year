@@ -1,0 +1,896 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>삼성트라움어린이집에서 2027 신년 카드가 도착했어요</title>
+<meta name="description" content="카드를 눌러 따뜻한 음악과 함께 새해 인사를 열어 보세요.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="삼성트라움어린이집에서 신년 카드가 도착했어요 🌅">
+<meta property="og:description" content="카드를 눌러 따뜻한 피아노 음악과 함께 2027 새해 인사를 열어 보세요.">
+<meta property="og:url" content="https://lemonbearday.github.io/New-year/">
+<meta property="og:image" content="https://lemonbearday.github.io/New-year/og_cover.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<style>
+/*
+  3 material possibilities:
+  1. Red lacquer & gold-leaf traditional Korean silk bokjumeoni envelope opening to a layered hanji sunrise diorama
+  2. Carved wooden folding screen (byeongpung) unfolding panel by panel
+  3. Snow-dusted brass bell chime card
+
+  Chosen: #1 Sunlit ivory-apricot hanji cover with coral-gold norigae & plum blossoms on a radiant Korean sunrise
+  dawn backdrop (#fff5e6 → #fae1c7 → #f2cdb8). Warm, hopeful, unmistakable 2027 설날 / 신년 인사 for 삼성트라움어린이집.
+*/
+
+:root {
+  --bg-top: #fdf4e7;
+  --bg-mid: #f7e1cb;
+  --bg-bot: #eed0b8;
+  --gold: #a8742a;
+  --gold-soft: #c9974c;
+  --gold-deep: #7d5218;
+  --coral: #b34636;
+  --ink: #3c261f;
+  --text-sub: #6b4c40;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: radial-gradient(ellipse at 50% 18%, #fffaf2 0%, var(--bg-top) 38%, var(--bg-mid) 74%, var(--bg-bot) 100%);
+  color: var(--ink);
+  font-family: Pretendard, -apple-system, BlinkMacSystemFont, sans-serif;
+  overflow-x: hidden;
+}
+
+body {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: max(22px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
+  position: relative;
+}
+
+/* Canvas for falling gold dust & plum blossom petals */
+#petals-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Top-right controls when opened */
+.controls {
+  position: fixed;
+  top: max(14px, env(safe-area-inset-top));
+  right: 14px;
+  display: flex;
+  gap: 8px;
+  z-index: 30;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-6px);
+  transition: opacity 0.55s ease, transform 0.55s ease;
+}
+body.is-open .controls {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+.ctrl-btn {
+  appearance: none;
+  border: 1px solid rgba(179, 70, 54, 0.28);
+  background: rgba(255, 250, 242, 0.86);
+  color: var(--ink);
+  font-family: Pretendard, sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 10px 14px;
+  min-height: 44px;
+  border-radius: 999px;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 4px 12px rgba(125, 82, 24, 0.12);
+  transition: background 0.2s ease, transform 0.15s ease;
+}
+.ctrl-btn:active {
+  transform: scale(0.95);
+  background: rgba(201, 151, 76, 0.24);
+}
+
+/* Main stage */
+.stage {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  max-width: 440px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+
+/* Headline shown above the opened pop-up card */
+.open-header {
+  text-align: center;
+  margin-top: 28px;
+  margin-bottom: -4px;
+  opacity: 0;
+  transform: translateY(14px) scale(0.96);
+  transition: opacity 0.8s ease 0.25s, transform 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.25s;
+  pointer-events: none;
+  position: absolute;
+  top: -12px;
+  left: 0;
+  right: 0;
+}
+body.is-open .open-header {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  position: relative;
+  top: 0;
+  margin-top: 26px;
+}
+.open-header .year-tag {
+  font-family: Hahmlet, serif;
+  font-size: 14px;
+  letter-spacing: 0.22em;
+  color: var(--gold);
+  margin-bottom: 4px;
+}
+.open-header h1 {
+  margin: 0;
+  font-family: Hahmlet, serif;
+  font-size: clamp(25px, 6.8vw, 33px);
+  font-weight: 700;
+  color: var(--coral);
+  text-shadow: 0 2px 12px rgba(255, 224, 178, 0.65);
+  letter-spacing: -0.01em;
+}
+
+/* Card wrapper with 3D perspective */
+.card-scene {
+  position: relative;
+  width: min(86vw, 360px);
+  perspective: 1400px;
+  transition: width 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+}
+body.is-open .card-scene {
+  width: min(88vw, 390px);
+}
+
+/* Glow aura behind opened diorama */
+.sunrise-glow {
+  position: absolute;
+  inset: -14%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 224, 148, 0.36) 0%, rgba(255, 194, 120, 0.14) 40%, rgba(0, 0, 0, 0) 70%);
+  opacity: 0;
+  transform: scale(0.75);
+  transition: opacity 1.1s ease 0.2s, transform 1.2s cubic-bezier(0.22, 1, 0.36, 1) 0.2s;
+  pointer-events: none;
+  z-index: 0;
+}
+body.is-open .sunrise-glow {
+  opacity: 1;
+  transform: scale(1.05);
+  animation: sunPulse 4.8s ease-in-out infinite 1.2s;
+}
+@keyframes sunPulse {
+  0%, 100% { transform: scale(1.02); opacity: 0.92; }
+  50% { transform: scale(1.10); opacity: 1; }
+}
+
+/* Cover button (closed state) */
+.cover-card {
+  position: relative;
+  z-index: 5;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  transition:
+    transform 1.05s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.65s ease 0.38s,
+    box-shadow 0.35s ease;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow:
+    0 22px 48px rgba(125, 78, 42, 0.22),
+    0 0 0 1px rgba(176, 132, 68, 0.35);
+  animation: coverFloat 4.2s ease-in-out infinite;
+}
+.cover-card:active {
+  transform: scale(0.98);
+}
+body.is-open .cover-card {
+  animation: none;
+  transform: rotateY(-125deg) scale(0.94);
+  opacity: 0;
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+}
+@keyframes coverFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+.cover-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cover-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-top: 29%;
+  padding-bottom: 8%;
+  text-align: center;
+  background: none;
+}
+.cover-year {
+  font-family: Hahmlet, serif;
+  font-size: clamp(13px, 3.8vw, 16px);
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  color: var(--gold-deep);
+  margin-bottom: 8px;
+}
+.cover-title {
+  font-family: Hahmlet, serif;
+  font-size: clamp(27px, 7.6vw, 35px);
+  font-weight: 700;
+  line-height: 1.24;
+  color: var(--coral);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+  margin: 0;
+}
+.cover-sender {
+  margin-top: 16px;
+  font-family: Pretendard, sans-serif;
+  font-size: clamp(15px, 4.1vw, 18px);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+}
+
+/* Shimmer sweep across cover */
+.cover-card::after {
+  content: "";
+  position: absolute;
+  top: -50%;
+  left: -80%;
+  width: 45%;
+  height: 200%;
+  background: linear-gradient(105deg, rgba(255, 255, 255, 0) 0%, rgba(255, 236, 178, 0.26) 50%, rgba(255, 255, 255, 0) 100%);
+  transform: rotate(18deg);
+  animation: shimmer 4.6s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes shimmer {
+  0%, 35% { left: -80%; }
+  75%, 100% { left: 145%; }
+}
+
+/* Prompt pill under closed cover */
+.open-hint-btn {
+  appearance: none;
+  border: 1px solid rgba(179, 70, 54, 0.42);
+  background: rgba(255, 250, 242, 0.90);
+  color: var(--coral);
+  font-family: Pretendard, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 12px 24px;
+  min-height: 46px;
+  border-radius: 999px;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-shadow: 0 10px 24px rgba(140, 88, 52, 0.16);
+  transition: opacity 0.4s ease, transform 0.2s ease, background 0.2s ease;
+  animation: hintGlow 2.8s ease-in-out infinite;
+}
+.open-hint-btn:active {
+  transform: scale(0.96);
+  background: rgba(179, 70, 54, 0.10);
+}
+body.is-open .open-hint-btn {
+  opacity: 0;
+  pointer-events: none;
+  display: none;
+}
+@keyframes hintGlow {
+  0%, 100% { box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28), 0 0 0 0 rgba(240, 207, 130, 0.28); }
+  50% { box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28), 0 0 18px 2px rgba(240, 207, 130, 0.28); }
+}
+
+/* Opened 3D pop-up diorama panel */
+.popup-card {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 2px solid rgba(201, 151, 76, 0.58);
+  background: #fff8ee;
+  box-shadow:
+    0 24px 55px rgba(125, 78, 42, 0.25),
+    0 0 24px rgba(255, 214, 150, 0.35);
+  transform-origin: bottom center;
+  transform: rotateX(-55deg) translateY(36px) scale(0.84);
+  opacity: 0;
+  pointer-events: none;
+  display: none;
+}
+body.is-open .popup-card {
+  display: block;
+  pointer-events: auto;
+  animation: popupRise 1.15s cubic-bezier(0.2, 0.92, 0.28, 1) forwards;
+}
+@keyframes popupRise {
+  0% {
+    opacity: 0;
+    transform: rotateX(-52deg) translateY(34px) scale(0.86);
+  }
+  58% {
+    opacity: 1;
+    transform: rotateX(4deg) translateY(-5px) scale(1.015);
+  }
+  100% {
+    opacity: 1;
+    transform: rotateX(0deg) translateY(0) scale(1);
+  }
+}
+
+.popup-inner {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+}
+.popup-inner img,
+.popup-inner video {
+  width: 100%;
+  height: auto;
+  display: block;
+  object-fit: cover;
+}
+@keyframes dioramaBreathe {
+  0%, 100% { transform: scale(1) translateY(0); }
+  50% { transform: scale(1.025) translateY(-2px); }
+}
+
+/* Soft floating golden light sparkles over the opened diorama */
+.sparkle-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.sparkle {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fffbe2 0%, rgba(255, 222, 130, 0.85) 45%, rgba(255, 222, 130, 0) 100%);
+  animation: twinkle 3.2s ease-in-out infinite;
+}
+@keyframes twinkle {
+  0%, 100% { opacity: 0.2; transform: scale(0.7); }
+  50% { opacity: 1; transform: scale(1.45); }
+}
+
+/* === ANIMATED CUT-PAPER POP-UP LAYERS (종이 느낌 움직이는 입체 레이어) === */
+.paper-layers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 4;
+}
+.paper-piece {
+  position: absolute;
+  filter: drop-shadow(0 5px 8px rgba(72, 34, 18, 0.28));
+  transform-origin: center bottom;
+  opacity: 0;
+}
+body.is-open .paper-piece {
+  opacity: 1;
+}
+
+/* Rotating golden paper sunbeams peeking behind the rising sun */
+.paper-sunrays {
+  position: absolute;
+  top: -12%;
+  left: 50%;
+  width: 118%;
+  aspect-ratio: 1 / 1;
+  transform: translateX(-50%);
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(255, 232, 152, 0.22) 0deg 10deg,
+    rgba(255, 232, 152, 0) 10deg 24deg
+  );
+  border-radius: 50%;
+  mix-blend-mode: screen;
+  opacity: 0;
+  animation: raysSpin 26s linear infinite;
+  transition: opacity 1s ease 0.4s;
+}
+body.is-open .paper-sunrays { opacity: 0.9; }
+@keyframes raysSpin {
+  from { transform: translateX(-50%) rotate(0deg); }
+  to { transform: translateX(-50%) rotate(360deg); }
+}
+
+/* Swinging paper cheongsachorong lanterns */
+.paper-lantern {
+  top: -4px;
+  width: 44px;
+  height: 78px;
+  transform-origin: top center;
+}
+.paper-lantern.left { left: 7%; }
+.paper-lantern.right { right: 7%; }
+body.is-open .paper-lantern.left {
+  animation: popIn 0.7s cubic-bezier(0.22, 1.35, 0.36, 1) 0.45s both, swingLantern 3.8s ease-in-out infinite 1.15s;
+}
+body.is-open .paper-lantern.right {
+  animation: popIn 0.7s cubic-bezier(0.22, 1.35, 0.36, 1) 0.6s both, swingLanternR 4.2s ease-in-out infinite 1.3s;
+}
+@keyframes swingLantern {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: rotate(6deg); }
+}
+@keyframes swingLanternR {
+  0%, 100% { transform: rotate(5deg); }
+  50% { transform: rotate(-6deg); }
+}
+
+/* Drifting traditional Korean paper clouds */
+.paper-cloud {
+  width: 96px;
+  height: 44px;
+}
+.paper-cloud.c1 { top: 14%; left: 3%; }
+.paper-cloud.c2 { top: 20%; right: 2%; width: 84px; height: 38px; }
+body.is-open .paper-cloud.c1 {
+  animation: popIn 0.8s cubic-bezier(0.22, 1.25, 0.36, 1) 0.55s both, cloudDrift1 6.5s ease-in-out infinite 1.3s;
+}
+body.is-open .paper-cloud.c2 {
+  animation: popIn 0.8s cubic-bezier(0.22, 1.25, 0.36, 1) 0.72s both, cloudDrift2 7.2s ease-in-out infinite 1.5s;
+}
+@keyframes cloudDrift1 {
+  0%, 100% { transform: translateX(0px) translateY(0px); }
+  50% { transform: translateX(18px) translateY(-4px); }
+}
+@keyframes cloudDrift2 {
+  0%, 100% { transform: translateX(0px) translateY(0px); }
+  50% { transform: translateX(-16px) translateY(4px); }
+}
+
+/* Soaring traditional Korean shield kite (방패연) */
+.paper-kite {
+  top: 25%;
+  right: 11%;
+  width: 56px;
+  height: 92px;
+  transform-origin: center center;
+}
+body.is-open .paper-kite {
+  animation: popIn 0.8s cubic-bezier(0.22, 1.35, 0.36, 1) 0.85s both, kiteSoar 5.0s ease-in-out infinite 1.6s;
+}
+@keyframes kiteSoar {
+  0%, 100% { transform: translate(0, 0) rotate(-7deg); }
+  25% { transform: translate(-10px, -10px) rotate(-2deg); }
+  50% { transform: translate(-18px, -2px) rotate(6deg); }
+  75% { transform: translate(-6px, 8px) rotate(-3deg); }
+}
+
+/* Gently nodding paper cranes (종이학) */
+.paper-crane {
+  top: 11%;
+  left: 24%;
+  width: 48px;
+  height: 36px;
+}
+body.is-open .paper-crane {
+  animation: popIn 0.75s cubic-bezier(0.22, 1.3, 0.36, 1) 0.95s both, craneGlide 6.2s ease-in-out infinite 1.7s;
+}
+@keyframes craneGlide {
+  0%, 100% { transform: translate(0, 0) rotate(-4deg); }
+  50% { transform: translate(22px, -9px) rotate(4deg); }
+}
+
+/* Swaying paper plum blossom sprigs on bottom corners */
+.paper-blossom {
+  bottom: 24px;
+  width: 66px;
+  height: 66px;
+  transform-origin: bottom center;
+}
+.paper-blossom.bl { left: -8px; transform-origin: bottom left; }
+.paper-blossom.br { right: -8px; transform-origin: bottom right; }
+body.is-open .paper-blossom.bl {
+  animation: popIn 0.75s cubic-bezier(0.22, 1.35, 0.36, 1) 0.65s both, blossomSwayL 4.4s ease-in-out infinite 1.4s;
+}
+body.is-open .paper-blossom.br {
+  animation: popIn 0.75s cubic-bezier(0.22, 1.35, 0.36, 1) 0.78s both, blossomSwayR 4.7s ease-in-out infinite 1.5s;
+}
+@keyframes blossomSwayL {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(5deg); }
+}
+@keyframes blossomSwayR {
+  0%, 100% { transform: scaleX(-1) rotate(-3deg); }
+  50% { transform: scaleX(-1) rotate(5deg); }
+}
+
+@keyframes popIn {
+  0% { opacity: 0; transform: scale(0.35) translateY(20px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+/* Subtle interactive 3D tilt transition on the popup frame */
+.popup-card {
+  transition: transform 0.25s ease-out;
+}
+
+/* Subtle thin inner mat ribbon along bottom of diorama */
+.popup-ribbon {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 12px 14px 13px;
+  background: linear-gradient(to top, rgba(255, 248, 236, 0.94) 0%, rgba(255, 248, 236, 0.58) 60%, rgba(255, 248, 236, 0) 100%);
+  text-align: center;
+  font-family: Hahmlet, serif;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--coral);
+}
+
+/* Greeting message shown below opened card */
+.greeting {
+  text-align: center;
+  max-width: 380px;
+  padding: 6px 8px 0;
+  opacity: 0;
+  transform: translateY(16px);
+  display: none;
+}
+body.is-open .greeting {
+  display: block;
+  animation: fadeUp 0.9s ease 0.55s forwards;
+}
+@keyframes fadeUp {
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.greeting p {
+  margin: 0 0 12px;
+  font-size: 15.5px;
+  line-height: 1.72;
+  color: var(--ink);
+  word-break: keep-all;
+}
+.greeting .salutation {
+  font-family: Hahmlet, serif;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--coral);
+  margin-bottom: 10px;
+}
+.greeting .divider {
+  width: 64px;
+  height: 1px;
+  margin: 14px auto;
+  background: linear-gradient(90deg, transparent, var(--gold-soft), transparent);
+}
+.greeting .signature {
+  font-family: Hahmlet, serif;
+  font-size: 16.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--coral);
+  margin: 0;
+}
+.greeting .signature-sub {
+  font-size: 13px;
+  color: var(--text-sub);
+  margin-top: 3px;
+}
+
+/* Footer note for closed screen */
+.closed-footer {
+  font-size: 13.5px;
+  color: var(--text-sub);
+  text-align: center;
+  margin-top: -6px;
+  letter-spacing: 0.02em;
+}
+body.is-open .closed-footer {
+  display: none;
+}
+
+/* Wide-screen balance (computer / tablet view-only link) */
+@media (min-width: 720px) {
+  .stage {
+    max-width: 520px;
+  }
+  body.is-open .card-scene {
+    width: 420px;
+  }
+  .greeting {
+    max-width: 460px;
+  }
+  .greeting p {
+    font-size: 16.5px;
+  }
+}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+</head>
+<body>
+
+<canvas id="petals-canvas" aria-hidden="true"></canvas>
+<audio id="bgm" src="newyear_bgm.mp3" loop preload="auto"></audio>
+
+<div class="controls" aria-label="카드 컨트롤">
+  <button type="button" class="ctrl-btn" id="music-btn" aria-pressed="true">음악 끄기</button>
+  <button type="button" class="ctrl-btn" id="replay-btn">다시 열어 보기</button>
+</div>
+
+<main class="stage">
+  <header class="open-header">
+    <div class="year-tag">2027 · 丁未年</div>
+    <h1>새해 복 많이 받으세요</h1>
+  </header>
+
+  <div class="card-scene">
+    <div class="sunrise-glow" aria-hidden="true"></div>
+
+    <!-- Closed Cover -->
+    <button type="button" class="cover-card" id="open-cover" aria-label="신년 카드 열어 보기">
+      <img src="cover_newyear.png" alt="홍매화와 산호빛 노리개, 금박 한지 테두리로 장식된 2027 신년 카드 표지">
+      <div class="cover-overlay">
+        <div class="cover-year">2027 · 정미년</div>
+        <h2 class="cover-title">새해 복<br>많이 받으세요</h2>
+        <div class="cover-sender">삼성트라움어린이집</div>
+      </div>
+    </button>
+
+    <!-- Opened 3D Pop-Up Diorama -->
+    <div class="popup-card" id="popup-card" role="region" aria-label="2027년 신년 입체 팝업 카드">
+      <div class="popup-inner">
+        <img id="popup-anim" src="popup_anim.webp" alt="떠오르는 새해 태양과 한옥 마을, 복주머니와 연을 들고 웃으며 움직이는 아이들이 담긴 입체 팝업 카드">
+
+        <div class="sparkle-layer" aria-hidden="true">
+          <span class="sparkle" style="top:18%; left:48%; animation-delay:0.2s;"></span>
+          <span class="sparkle" style="top:24%; left:38%; animation-delay:1.1s;"></span>
+          <span class="sparkle" style="top:22%; left:62%; animation-delay:0.7s;"></span>
+          <span class="sparkle" style="top:34%; left:26%; animation-delay:1.6s;"></span>
+          <span class="sparkle" style="top:31%; left:74%; animation-delay:0.4s;"></span>
+          <span class="sparkle" style="top:46%; left:52%; animation-delay:2.0s;"></span>
+          <span class="sparkle" style="top:62%; left:22%; animation-delay:1.3s;"></span>
+          <span class="sparkle" style="top:58%; left:81%; animation-delay:0.9s;"></span>
+        </div>
+        <div class="popup-ribbon">삼성트라움어린이집 드림</div>
+      </div>
+    </div>
+  </div>
+
+  <button type="button" class="open-hint-btn" id="open-btn">글자를 눌러 카드를 열어 보세요</button>
+  <div class="closed-footer">학부모님께 드리는 신년 카드가 도착했어요</div>
+
+  <section class="greeting" aria-live="polite">
+    <p class="salutation">사랑하는 삼성트라움 학부모님께</p>
+    <p>
+      올 한 해, 우리 아이들을 믿고 맡겨 주시고<br>
+      따뜻한 마음으로 함께해 주셔서 진심으로 감사드립니다.
+    </p>
+    <p>
+      2027년 새해에도 아이들의 하루가<br>
+      웃음과 건강으로 가득 채워질 수 있도록<br>
+      변함없는 사랑과 정성으로 함께하겠습니다.
+    </p>
+    <p>
+      가정에 늘 평안과 행복이 깃드시길 기원합니다.
+    </p>
+    <div class="divider" aria-hidden="true"></div>
+    <p class="signature">삼성트라움어린이집</p>
+    <div class="signature-sub">원장 및 교직원 일동 드림</div>
+  </section>
+</main>
+
+<script>
+(function () {
+  var body = document.body;
+  var openCover = document.getElementById("open-cover");
+  var openBtn = document.getElementById("open-btn");
+  var replayBtn = document.getElementById("replay-btn");
+  var musicBtn = document.getElementById("music-btn");
+
+  var bgm = document.getElementById("bgm");
+  var popupCard = document.getElementById("popup-card");
+  var popupAnim = document.getElementById("popup-anim");
+  var musicPlaying = false;
+
+  function startMusic() {
+    if (!bgm) return;
+    bgm.volume = 0.72;
+    var p = bgm.play();
+    musicPlaying = true;
+    musicBtn.textContent = "음악 끄기";
+    musicBtn.setAttribute("aria-pressed", "true");
+    if (p && typeof p.catch === "function") {
+      p.catch(function () {
+        // Fallback silently if browser blocks autoplay until another tap
+        musicPlaying = false;
+        musicBtn.textContent = "음악 켜기";
+        musicBtn.setAttribute("aria-pressed", "false");
+      });
+    }
+  }
+
+  function stopMusic() {
+    musicPlaying = false;
+    if (bgm) {
+      bgm.pause();
+    }
+    musicBtn.textContent = "음악 켜기";
+    musicBtn.setAttribute("aria-pressed", "false");
+  }
+
+  function openCard() {
+    if (body.classList.contains("is-open")) return;
+    body.classList.add("is-open");
+    spawnBurst();
+    if (popupAnim) popupAnim.src = "popup_anim.webp";
+    startMusic();
+  }
+
+  function replayCard() {
+    body.classList.remove("is-open");
+    popupCard.style.transform = "";
+    void body.offsetWidth;
+    setTimeout(function () {
+      body.classList.add("is-open");
+      spawnBurst();
+      if (popupAnim) {
+        popupAnim.src = "";
+        popupAnim.src = "popup_anim.webp";
+      }
+      if (bgm) bgm.currentTime = 0;
+      startMusic();
+    }, 120);
+  }
+
+  // Gentle interactive 3D tilt parallax when touching/moving over opened diorama
+  popupCard.addEventListener("pointermove", function (e) {
+    if (!body.classList.contains("is-open")) return;
+    var rect = popupCard.getBoundingClientRect();
+    var dx = (e.clientX - rect.left) / rect.width - 0.5;
+    var dy = (e.clientY - rect.top) / rect.height - 0.5;
+    popupCard.style.transform = "rotateY(" + (dx * 8).toFixed(2) + "deg) rotateX(" + (-dy * 6).toFixed(2) + "deg)";
+  });
+  popupCard.addEventListener("pointerleave", function () {
+    popupCard.style.transform = "";
+  });
+
+  openCover.addEventListener("click", openCard);
+  openBtn.addEventListener("click", openCard);
+  replayBtn.addEventListener("click", replayCard);
+  musicBtn.addEventListener("click", function () {
+    if (musicPlaying) stopMusic();
+    else startMusic();
+  });
+
+  // --- Falling plum blossoms & warm golden stardust ---
+  var canvas = document.getElementById("petals-canvas");
+  var ctx = canvas.getContext("2d");
+  var W = 0, H = 0;
+  var particles = [];
+
+  function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  function makeParticle(isBurst) {
+    var isPetal = Math.random() < (body.classList.contains("is-open") ? 0.36 : 0.16);
+    return {
+      x: isBurst ? W / 2 + (Math.random() - 0.5) * 140 : Math.random() * W,
+      y: isBurst ? H * 0.42 + (Math.random() - 0.5) * 90 : Math.random() * H - H * 0.1,
+      vx: isBurst ? (Math.random() - 0.5) * 3.8 : (Math.random() - 0.5) * 0.55,
+      vy: isBurst ? -1.4 - Math.random() * 2.8 : 0.45 + Math.random() * 0.95,
+      r: isPetal ? 3.5 + Math.random() * 4.5 : 1.0 + Math.random() * 2.2,
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 0.04,
+      alpha: isBurst ? 0.95 : 0.25 + Math.random() * 0.55,
+      isPetal: isPetal,
+      burst: !!isBurst,
+      life: isBurst ? 110 + Math.random() * 50 : 9999,
+      color: isPetal
+        ? (Math.random() < 0.65 ? "244,166,174" : "250,204,176")
+        : (Math.random() < 0.7 ? "214,158,68" : "245,198,118")
+    };
+  }
+
+  for (var i = 0; i < 46; i++) particles.push(makeParticle(false));
+
+  function spawnBurst() {
+    for (var i = 0; i < 34; i++) particles.push(makeParticle(true));
+  }
+
+  function tick() {
+    ctx.clearRect(0, 0, W, H);
+    for (var i = particles.length - 1; i >= 0; i--) {
+      var p = particles[i];
+      p.x += p.vx + Math.sin(p.y * 0.015 + p.rot) * 0.28;
+      p.y += p.vy;
+      p.rot += p.vrot;
+      if (p.burst) {
+        p.vy += 0.048;
+        p.life--;
+        p.alpha = Math.max(0, p.life / 130);
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+      } else {
+        if (p.y > H + 12) { p.y = -12; p.x = Math.random() * W; }
+        if (p.x > W + 12) p.x = -12;
+        if (p.x < -12) p.x = W + 12;
+      }
+
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      if (p.isPetal) {
+        ctx.fillStyle = "rgba(" + p.color + "," + p.alpha.toFixed(2) + ")";
+        ctx.beginPath();
+        ctx.ellipse(0, 0, p.r, p.r * 0.56, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = "rgba(" + p.color + "," + p.alpha.toFixed(2) + ")";
+        ctx.beginPath();
+        ctx.arc(0, 0, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+    requestAnimationFrame(tick);
+  }
+  tick();
+})();
+</script>
+</body>
+</html>
