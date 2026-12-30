@@ -73,6 +73,9 @@ body {
   top: max(14px, env(safe-area-inset-top));
   right: 14px;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: calc(100vw - 28px);
   gap: 8px;
   z-index: 30;
   opacity: 0;
@@ -105,6 +108,11 @@ body.is-open .controls {
 .ctrl-btn:active {
   transform: scale(0.95);
   background: rgba(201, 151, 76, 0.24);
+}
+#letter-btn[aria-pressed="true"] {
+  background: rgba(201, 151, 76, 0.26);
+  border-color: rgba(168, 116, 42, 0.55);
+  color: var(--gold-deep);
 }
 
 /* Main stage */
@@ -623,6 +631,33 @@ body.is-open .greeting {
   margin-top: 3px;
 }
 
+/* Return to the closed cover page */
+.back-cover-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 24px auto 4px;
+  padding: 12px 26px;
+  min-height: 46px;
+  border-radius: 999px;
+  border: 1px solid rgba(168, 116, 42, 0.55);
+  background: linear-gradient(180deg, rgba(255, 250, 240, 0.96) 0%, rgba(248, 228, 196, 0.92) 100%);
+  color: var(--gold-deep);
+  font-family: Hahmlet, serif;
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(125, 82, 24, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  transition: transform 0.15s ease, background 0.2s ease;
+}
+.back-cover-btn:active {
+  transform: scale(0.96);
+  background: linear-gradient(180deg, rgba(250, 232, 200, 0.98) 0%, rgba(240, 210, 164, 0.95) 100%);
+}
+
 /* Footer note for closed screen */
 .closed-footer {
   font-size: 13.5px;
@@ -660,9 +695,11 @@ body.is-open .closed-footer {
 
 <canvas id="petals-canvas" aria-hidden="true"></canvas>
 <audio id="bgm" src="newyear_bgm.mp3" loop preload="auto"></audio>
+<audio id="letter" src="assets/audio/letter.mp3" preload="auto"></audio>
 
 <div class="controls" aria-label="카드 컨트롤">
   <button type="button" class="ctrl-btn" id="music-btn" aria-pressed="true">음악 끄기</button>
+  <button type="button" class="ctrl-btn" id="letter-btn" aria-pressed="false">편지 듣기</button>
   <button type="button" class="ctrl-btn" id="replay-btn">다시 열어 보기</button>
 </div>
 
@@ -725,6 +762,7 @@ body.is-open .closed-footer {
     <div class="divider" aria-hidden="true"></div>
     <p class="signature">삼성트라움어린이집</p>
     <div class="signature-sub">원장 및 교직원 일동 드림</div>
+    <button type="button" class="back-cover-btn" id="back-btn">← 처음으로 돌아가기</button>
   </section>
 </main>
 
@@ -735,23 +773,101 @@ body.is-open .closed-footer {
   var openBtn = document.getElementById("open-btn");
   var replayBtn = document.getElementById("replay-btn");
   var musicBtn = document.getElementById("music-btn");
+  var letterBtn = document.getElementById("letter-btn");
+  var backBtn = document.getElementById("back-btn");
 
   var bgm = document.getElementById("bgm");
+  var letter = document.getElementById("letter");
   var popupCard = document.getElementById("popup-card");
   var popupAnim = document.getElementById("popup-anim");
   var musicPlaying = false;
 
+  // --- BGM volume ducking while the letter is read aloud ---
+  var BGM_BASE = 0.72;
+  var BGM_DUCK = 0.25; // lower the BGM to ~25% of normal while the warm voice speaks
+  var bgmFactor = 1;
+  var bgmTween = null;
+  var bgmPausedForLetter = false;
+  var letterPlaying = false;
+  var letterAutoTimer = null;
+
+  // Some older iOS webviews ignore <audio> volume; check once whether volume really changes
+  var bgmVolumeWorks = true;
+  if (bgm) {
+    try {
+      var probeVol = bgm.volume;
+      bgm.volume = 0.5;
+      bgmVolumeWorks = Math.abs(bgm.volume - 0.5) < 0.01;
+      bgm.volume = probeVol;
+    } catch (e) {
+      bgmVolumeWorks = false;
+    }
+  }
+
+  function applyBgmVolume() {
+    if (!bgm) return;
+    try {
+      bgm.volume = Math.max(0, Math.min(1, BGM_BASE * bgmFactor));
+    } catch (e) {}
+    if (!bgmVolumeWorks) {
+      // Fallback: pause the BGM under the voice instead of lowering its volume
+      if (letterPlaying && musicPlaying && !bgmPausedForLetter) {
+        bgmPausedForLetter = true;
+        bgm.pause();
+      } else if (!letterPlaying && bgmPausedForLetter) {
+        bgmPausedForLetter = false;
+        if (musicPlaying) {
+          var rp = bgm.play();
+          if (rp && typeof rp.catch === "function") rp.catch(function () {});
+        }
+      }
+    }
+  }
+
+  function fadeBgmTo(target, ms) {
+    if (bgmTween) { clearInterval(bgmTween); bgmTween = null; }
+    if (!bgm) { bgmFactor = target; return; }
+    if (ms <= 0) { bgmFactor = target; applyBgmVolume(); return; }
+    var from = bgmFactor;
+    var started = Date.now();
+    bgmTween = setInterval(function () {
+      var k = Math.min(1, (Date.now() - started) / ms);
+      var eased = k * k * (3 - 2 * k);
+      bgmFactor = from + (target - from) * eased;
+      applyBgmVolume();
+      if (k >= 1) {
+        clearInterval(bgmTween);
+        bgmTween = null;
+        bgmFactor = target;
+        applyBgmVolume();
+      }
+    }, 30);
+  }
+
+  function setLetterUi(playing) {
+    letterPlaying = playing;
+    if (letterBtn) {
+      letterBtn.textContent = playing ? "편지 멈춤" : "편지 듣기";
+      letterBtn.setAttribute("aria-pressed", playing ? "true" : "false");
+    }
+  }
+
   function startMusic() {
     if (!bgm) return;
-    bgm.volume = 0.72;
-    var p = bgm.play();
     musicPlaying = true;
+    bgmPausedForLetter = false;
+    try {
+      bgm.volume = Math.max(0, Math.min(1, BGM_BASE * bgmFactor));
+    } catch (e) {}
+    var p = bgm.play();
     musicBtn.textContent = "음악 끄기";
     musicBtn.setAttribute("aria-pressed", "true");
+    applyBgmVolume();
     if (p && typeof p.catch === "function") {
       p.catch(function () {
         // Fallback silently if browser blocks autoplay until another tap
         musicPlaying = false;
+        bgmPausedForLetter = false;
         musicBtn.textContent = "음악 켜기";
         musicBtn.setAttribute("aria-pressed", "false");
       });
@@ -760,11 +876,76 @@ body.is-open .closed-footer {
 
   function stopMusic() {
     musicPlaying = false;
+    bgmPausedForLetter = false;
     if (bgm) {
       bgm.pause();
     }
     musicBtn.textContent = "음악 켜기";
     musicBtn.setAttribute("aria-pressed", "false");
+  }
+
+  function startLetter() {
+    if (!letter) return;
+    if (letterAutoTimer) { clearTimeout(letterAutoTimer); letterAutoTimer = null; }
+    if (!letter.paused && !letter.ended) {
+      if (!letterPlaying) {
+        setLetterUi(true);
+        fadeBgmTo(BGM_DUCK, 600);
+      }
+      return;
+    }
+    if (letter.ended) {
+      try { letter.currentTime = 0; } catch (e) {}
+    }
+    try { letter.volume = 1; } catch (e) {}
+    setLetterUi(true);
+    fadeBgmTo(BGM_DUCK, 600);
+    var p = letter.play();
+    if (p && typeof p.catch === "function") {
+      p.catch(function () {
+        // Autoplay was blocked: put the button back so one tap starts the letter
+        setLetterUi(false);
+        fadeBgmTo(1, 600);
+      });
+    }
+  }
+
+  function stopLetter(rewind, fadeMs) {
+    if (letterAutoTimer) { clearTimeout(letterAutoTimer); letterAutoTimer = null; }
+    if (letter) {
+      try {
+        letter.pause();
+        if (rewind) letter.currentTime = 0;
+      } catch (e) {}
+    }
+    setLetterUi(false);
+    fadeBgmTo(1, typeof fadeMs === "number" ? fadeMs : 800);
+  }
+
+  function scheduleLetterAuto() {
+    if (!letter) return;
+    if (letterAutoTimer) clearTimeout(letterAutoTimer);
+    letterAutoTimer = setTimeout(function () {
+      letterAutoTimer = null;
+      if (body.classList.contains("is-open")) startLetter();
+    }, 800);
+  }
+
+  if (letter) {
+    letter.addEventListener("ended", function () {
+      setLetterUi(false);
+      fadeBgmTo(1, 900); // letter finished: smoothly bring the BGM back to normal
+    });
+    letter.addEventListener("pause", function () {
+      if (!letter.ended && letterPlaying) {
+        setLetterUi(false);
+        fadeBgmTo(1, 800);
+      }
+    });
+    letter.addEventListener("error", function () {
+      setLetterUi(false);
+      fadeBgmTo(1, 800);
+    });
   }
 
   function openCard() {
@@ -773,9 +954,22 @@ body.is-open .closed-footer {
     spawnBurst();
     if (popupAnim) popupAnim.src = "popup_anim.webp";
     startMusic();
+    scheduleLetterAuto(); // let the diorama bloom first, then read the letter
+  }
+
+  function closeCard() {
+    if (!body.classList.contains("is-open")) return;
+    stopLetter(true, 0); // pause & rewind the letter, BGM volume back to normal
+    stopMusic();
+    if (bgm) {
+      try { bgm.currentTime = 0; } catch (e) {}
+    }
+    body.classList.remove("is-open");
+    popupCard.style.transform = "";
   }
 
   function replayCard() {
+    stopLetter(true, 0); // reset letter & BGM volume before reopening
     body.classList.remove("is-open");
     popupCard.style.transform = "";
     void body.offsetWidth;
@@ -788,6 +982,7 @@ body.is-open .closed-footer {
       }
       if (bgm) bgm.currentTime = 0;
       startMusic();
+      scheduleLetterAuto();
     }, 120);
   }
 
@@ -810,6 +1005,13 @@ body.is-open .closed-footer {
     if (musicPlaying) stopMusic();
     else startMusic();
   });
+  if (letterBtn) {
+    letterBtn.addEventListener("click", function () {
+      if (letterPlaying) stopLetter(false, 700); // pause where it is
+      else startLetter();
+    });
+  }
+  if (backBtn) backBtn.addEventListener("click", closeCard);
 
   // --- Falling plum blossoms & warm golden stardust ---
   var canvas = document.getElementById("petals-canvas");
